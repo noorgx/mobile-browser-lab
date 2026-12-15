@@ -13,7 +13,7 @@ const ALL = [
 ].join(',');
 const OUT = path.resolve(process.env.ARTIFACTS ?? '../artifacts');
 // Appium runs inside each container and fetches the APK from the lab's web server.
-const APK_URL = process.env.APK_URL ?? 'http://172.30.0.10/apk/antennapod.apk';
+const APK_URL = process.env.APK_URL ?? 'http://10.77.0.10/apk/antennapod.apk';
 
 const devices = (process.env.DEVICES ?? ALL).split(',').filter(Boolean).map((d) => {
   const [name, api, formFactor, hostname, port] = d.split(':');
@@ -49,7 +49,7 @@ export const config: WebdriverIO.Config = {
   logLevel: 'warn',
 
   beforeTest: async () => {
-    await browser.startRecordingScreen({ timeLimit: '180', videoSize: '720x1280', bitRate: '2000000' }).catch(() => undefined);
+    await browser.startRecordingScreen({ timeLimit: '180', bitRate: '2000000' })   // device's own size: tablets record in landscape.catch(() => undefined);
   },
 
   afterTest: async (test, _context, result) => {
