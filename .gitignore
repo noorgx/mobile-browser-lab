@@ -1,0 +1,6 @@
+node_modules/
+apk/
+artifacts/
+report/out/
+*.log
+.env
