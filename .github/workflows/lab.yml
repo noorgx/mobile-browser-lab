@@ -77,7 +77,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose --profile web up -d --wait --wait-timeout 600
+      - name: Start MediaWiki and the grid
+        run: |
+          docker compose --profile web up -d
+          # MediaWiki starts only after the one-shot install exits 0 (depends_on), so a live wiki proves both.
+          # Not up --wait: it expects every service to keep running, and the install job exits.
+          curl -sf --retry 60 --retry-delay 2 --retry-all-errors -o /dev/null "http://localhost:8080/index.php?title=Main_Page"
+          curl -sf --retry 60 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:4444/status
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: npm ci
@@ -86,6 +92,8 @@ jobs:
         working-directory: web
       - if: always()
         run: docker compose --profile web stop chrome-video firefox-video edge-video   # flush the last videos
+      - if: failure()
+        run: docker compose --profile web logs --tail 60 mediawiki-setup mediawiki selenium-hub
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: results-web, path: artifacts, retention-days: 14 }

@@ -10,4 +10,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends unzip git curl 
  && yes | sdkmanager --licenses >/dev/null && sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools" >/dev/null
 WORKDIR /src
 COPY build.sh /usr/local/bin/build-antennapod
+RUN chmod +x /usr/local/bin/build-antennapod   # the exec bit does not survive a Windows checkout
 ENTRYPOINT ["build-antennapod"]
