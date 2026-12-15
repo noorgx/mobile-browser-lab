@@ -17,7 +17,8 @@ AntennaPod (built from source) · docker-android · Appium 3 · WebdriverIO · S
 | Cross-browser | 6 MediaWiki tests (render, search, table, category, sign in and edit with history, phone-width menu): **18/18 on Chrome 159, Firefox 162, Edge 159** in parallel, about 9 s |
 | Videos | one mp4 per Android test (Appium screen recording), one per browser session (Selenium recorders) |
 | App under test | AntennaPod 3.13.0 built from source in a JDK 21 + Android SDK 36 container: 27 MB free-flavour debug APK |
-| Matrix | Android 10, 11, 12, 13, 14, 15 phones + Android 11 and 14 tablets: one CI job each (local runs proved on 14 phone and tablet; see Limits) |
+| CI matrix (run 49628921314) | one job per device: **Android 10, 12, 13, 14 phones and the 14 tablet pass 6/6; Android 11 phone and tablet pass with one known issue** (playback position, below); **Android 15 fails** (the app leaves the foreground at launch on the layered API 35 image; logcat capture added, not yet run) |
+| CI web job | MediaWiki suite green on Chrome, Firefox and Edge |
 
 Problems the runs found and fixed: three browsers editing one wiki page at once is a real MediaWiki edit conflict
 (each browser now edits its own page); Selenium's recorder misses sessions when a node takes two at once (one
@@ -85,6 +86,9 @@ feed and its emulator; the web job on the grid; a report job merges everything i
 - Locally only Android 14 (phone and tablet) ran: each emulator image is 8 GB and the development machine's
   system drive had 21 GB free, so the other versions run in CI.
 - The iOS suite is written and linted but has not run: macOS runner minutes cost money on a private repository.
+- Android 15 is not green yet: the image builds and boots, the APK installs, but the app is not in the foreground
+  when the journey starts. The next CI run saves logcat on failure; it has not run because the account's Actions
+  spending limit was reached.
 - Emulators, not real devices: OEM skins, sensors and real networks are out of scope.
 
 ## Todo (needs the owner)
