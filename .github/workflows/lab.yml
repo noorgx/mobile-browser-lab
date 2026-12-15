@@ -63,6 +63,12 @@ jobs:
       - name: AntennaPod journey
         working-directory: android
         run: DEVICES=${{ matrix.device }}:${{ matrix.api }}:${{ matrix.form }}:localhost:${{ matrix.port }} npx wdio run wdio.conf.ts
+      - name: Device log on failure (crashes, activity manager)
+        if: failure()
+        run: |
+          mkdir -p artifacts/logcat
+          docker compose exec -T ${{ matrix.device }} adb logcat -d -v time > artifacts/logcat/${{ matrix.device }}.txt || true
+          grep -E "FATAL EXCEPTION|AndroidRuntime|ActivityManager: (Force|Process .* has died|Killing)" artifacts/logcat/${{ matrix.device }}.txt | tail -40 || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:

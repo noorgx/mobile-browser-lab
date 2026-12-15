@@ -50,8 +50,14 @@ compose (web profile): MariaDB, MediaWiki (+ one-shot install), Selenium Hub, Ch
 report/build.mjs: results/*.jsonl -> report/index.html (tests x devices, links to videos) + summary.md
 ```
 
-Android 15 (API 35) has no published docker-android image, so compose builds it from docker-android's own emulator
-Dockerfile at the same release with `EMULATOR_API_LEVEL=35`.
+Android 15 (API 35) has no published docker-android image, and its emulator Dockerfile fails outside its own
+pipeline (a private build secret, then internal steps), so `docker/android-15.Dockerfile` layers the API 35 system
+image on the published Android 14 image and adds 15.0 to its start-up script's version table.
+
+Known issues are listed per device in `android/known-issues.json`: the check is skipped there, the result row says
+why, and the grid shows the cell as **known** (amber) with a Known issues section. Current entry: on the API 30
+(Android 11) emulator image in CI the playback position stays at 0-2 s on phone and tablet, while it moves on
+API 29 and 32-34.
 
 ## Run it
 
