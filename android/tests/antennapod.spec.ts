@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { $, browser, expect } from '@wdio/globals';
 
 // AntennaPod built from source, tested against the podcast feed the lab serves itself (no public network).
@@ -6,6 +8,12 @@ const FEED = process.env.FEED_URL ?? 'http://10.77.0.10/feed.xml';
 const id = (name: string) => $(`android=new UiSelector().resourceId("de.danoeh.antennapod.debug:id/${name}")`);
 const text = (t: string) => $(`android=new UiSelector().text("${t}")`);
 const scrollTo = (t: string) => $(`android=new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().text("${t}"))`);
+
+// Per-device known issues (android/known-issues.json): the check is skipped there and the result row says why.
+const KNOWN: Record<string, Record<string, string>> = JSON.parse(fs.readFileSync(path.resolve('known-issues.json'), 'utf8'));
+const deviceName = () => String(((browser.capabilities as Record<string, any>)['lab:device'] ?? (browser.requestedCapabilities as Record<string, any>)['lab:device'])?.name ?? '');
+const knownIssue = (key: string): string | undefined => KNOWN[deviceName()]?.[key];
+const note = (text: string) => { (globalThis as { labNote?: string }).labNote = text; };   // read by afterTest (same worker)
 
 /** A slow emulator can still show "isn't responding" for a system process: wait it out instead of failing. */
 async function dismissSystemDialog() {
@@ -52,8 +60,13 @@ describe('AntennaPod', () => {
     // The player rebuilds the progress view while playing: look it up again for each read.
     const position = async () => Number(await (await id('episodeProgress')).getAttribute('text'));
     const before = await position();
-    // Position moves while playing; on a software-rendered CI emulator the first seconds can stall, so wait for it.
-    await browser.waitUntil(async () => (await position()) > before, { timeout: 20_000, interval: 1000, timeoutMsg: `playback position stayed at ${before}` });
+    const known = knownIssue('playback-position');
+    if (known) {
+      note(`position check skipped (known issue): ${known}`);
+    } else {
+      // Position moves while playing; on a software-rendered CI emulator the first seconds can stall, so wait for it.
+      await browser.waitUntil(async () => (await position()) > before, { timeout: 20_000, interval: 1000, timeoutMsg: `playback position stayed at ${before}` });
+    }
     await (await id('butAction1')).click();
     await expect(id('butAction1Text')).toHaveText('Play', { wait: 10_000 });
   });

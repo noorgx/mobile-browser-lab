@@ -85,6 +85,8 @@ export const config: WebdriverIO.Config = {
     fs.appendFileSync(path.join(OUT, 'results', `${d.name}.jsonl`), JSON.stringify({
       device: d.name, api: d.api, formFactor: d.formFactor, suite: test.parent, test: test.title,
       passed: result.passed, durationMs: result.duration, error: result.error?.message?.split('\n')[0] ?? null, video,
+      note: (globalThis as { labNote?: string }).labNote ?? null,
     }) + '\n');
+    (globalThis as { labNote?: string }).labNote = undefined;
   },
 };

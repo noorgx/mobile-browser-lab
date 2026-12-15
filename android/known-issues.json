@@ -1,0 +1,4 @@
+{
+  "android-11": { "playback-position": "Playback position stays at 0-2 s on the API 30 emulator image in CI (headless, software rendering), on phone and tablet; it moves on API 29 and 32-34. Suspected: the API 30 image's audio output in a headless container. Not seen on a real device; under investigation." },
+  "android-11-tablet": { "playback-position": "Same as android-11 (API 30)." }
+}

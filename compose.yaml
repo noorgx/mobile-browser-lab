@@ -54,12 +54,8 @@ services:
   android-15:
     <<: *emulator
     profiles: [android, android-15]
-    # Not published upstream: built from docker-android's own emulator Dockerfile at the same release.
-    build:
-      context: https://github.com/budtmo/docker-android.git#v3.9.1-p3
-      dockerfile: docker/emulator/Dockerfile
-      args: { DOCKER_ANDROID_VERSION: v3.9.1-p3, EMULATOR_ANDROID_VERSION: '15.0', EMULATOR_API_LEVEL: '35' }
-      secrets: [extension]   # the Dockerfile mounts this build secret; ours is a no-op
+    # Not published upstream: docker/android-15.Dockerfile layers API 35 on the published Android 14 image.
+    build: { context: ./docker, dockerfile: android-15.Dockerfile }
     image: lab/docker-android:emulator_15.0
     ports: ['4715:4723', '6015:6080']
   android-11-tablet:
@@ -146,9 +142,6 @@ services:
 volumes:
   mw-config:
 
-secrets:
-  extension:
-    file: ./docker/android-extension.sh
 
 networks:
   lab:
