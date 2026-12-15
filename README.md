@@ -23,7 +23,10 @@ Problems the runs found and fixed: three browsers editing one wiki page at once 
 (each browser now edits its own page); Selenium's recorder misses sessions when a node takes two at once (one
 session per node); recorders stop for good when their node restarts (restart policy); a fixed portrait video size
 letterboxed tablets (native size now); the lab subnet collided with existing Docker networks; the emulator image has
-no `curl` for its health check.
+no `curl` for its health check. CI found two more: a freshly booted emulator sometimes never joins its virtual
+Wi-Fi (`wlan0 NO-CARRIER`, the app reports "Failed to connect to /10.77.0.10:80"), so
+`scripts/settle-emulator.sh` joins "AndroidWifi" as root until the feed answers, before every run; and software-
+rendered CI emulators need longer Appium start-up timeouts than a laptop.
 
 ## Screenshots
 
