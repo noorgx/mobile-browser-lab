@@ -59,6 +59,7 @@ services:
       context: https://github.com/budtmo/docker-android.git#v3.9.1-p3
       dockerfile: docker/emulator/Dockerfile
       args: { DOCKER_ANDROID_VERSION: v3.9.1-p3, EMULATOR_ANDROID_VERSION: '15.0', EMULATOR_API_LEVEL: '35' }
+      secrets: [extension]   # the Dockerfile mounts this build secret; ours is a no-op
     image: lab/docker-android:emulator_15.0
     ports: ['4715:4723', '6015:6080']
   android-11-tablet:
@@ -144,6 +145,10 @@ services:
 
 volumes:
   mw-config:
+
+secrets:
+  extension:
+    file: ./docker/android-extension.sh
 
 networks:
   lab:

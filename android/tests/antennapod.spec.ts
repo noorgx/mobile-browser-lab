@@ -27,7 +27,7 @@ describe('AntennaPod', () => {
     await (await scrollTo('Add podcast by RSS address')).click();
     await (await id('textInput')).setValue(FEED);
     await (await text('Confirm')).click();
-    await expect(id('txtvTitle')).toHaveText('Lab Signals', { wait: 30_000 });   // feed preview, fetched from the lab
+    await expect(id('txtvTitle')).toHaveText('Lab Signals', { wait: 60_000 });   // feed preview, fetched from the lab (slow on CI emulators)
     await (await id('butSubscribe')).click();
     await expect(text('Episode 3: 660 Hz')).toBeDisplayed({ wait: 30_000 });
     await expect(text('Episode 1: 220 Hz')).toBeDisplayed();
@@ -52,8 +52,8 @@ describe('AntennaPod', () => {
     // The player rebuilds the progress view while playing: look it up again for each read.
     const position = async () => Number(await (await id('episodeProgress')).getAttribute('text'));
     const before = await position();
-    await browser.pause(3000);
-    expect(await position()).toBeGreaterThan(before);   // position moves while playing
+    // Position moves while playing; on a software-rendered CI emulator the first seconds can stall, so wait for it.
+    await browser.waitUntil(async () => (await position()) > before, { timeout: 20_000, interval: 1000, timeoutMsg: `playback position stayed at ${before}` });
     await (await id('butAction1')).click();
     await expect(id('butAction1Text')).toHaveText('Play', { wait: 10_000 });
   });

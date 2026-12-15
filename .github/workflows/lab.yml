@@ -80,7 +80,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Start MediaWiki and the grid
         run: |
-          docker compose --profile web up -d
+          timeout 600 docker compose --profile web up -d   # up blocks until the one-shot install exits (depends_on)
           # MediaWiki starts only after the one-shot install exits 0 (depends_on), so a live wiki proves both.
           # Not up --wait: it expects every service to keep running, and the install job exits.
           curl -sf --max-time 10 --retry 60 --retry-delay 2 --retry-all-errors -o /dev/null "http://localhost:8080/index.php?title=Main_Page"   # max-time: an accepted but silent connection must not hang
