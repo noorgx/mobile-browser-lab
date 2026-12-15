@@ -1,0 +1,147 @@
+# The whole lab: Android emulators (one per version, Appium inside), the podcast feed they test against,
+# MediaWiki and a Selenium Grid for the web runs. `docker compose --profile android up -d` or `--profile web`.
+name: mobile-browser-lab
+
+x-emulator: &emulator
+  devices: ['/dev/kvm']
+  environment: &emu-env
+    EMULATOR_DEVICE: Samsung Galaxy S10
+    WEB_VNC: 'true'
+    APPIUM: 'true'
+  shm_size: 1g
+  networks: [lab]
+  healthcheck:
+    test: ['CMD-SHELL', 'adb shell getprop sys.boot_completed | grep -q 1 && curl -sf http://127.0.0.1:4723/status']
+    interval: 10s
+    timeout: 5s
+    retries: 60
+    start_period: 60s
+
+services:
+  feed:
+    image: nginx:1.29-alpine
+    volumes: ['./feed/public:/usr/share/nginx/html:ro', './apk:/usr/share/nginx/html/apk:ro', './feed/nginx.conf:/etc/nginx/conf.d/default.conf:ro']
+    networks: { lab: { ipv4_address: 172.30.0.10 } }   # emulators reach it by IP: they cannot use Docker's DNS
+    ports: ['8090:80']
+
+  android-10:
+    <<: *emulator
+    profiles: [android, android-10]
+    image: budtmo/docker-android:emulator_10.0_v3.9.0-p2
+    ports: ['4710:4723', '6010:6080']
+  android-11:
+    <<: *emulator
+    profiles: [android, android-11]
+    image: budtmo/docker-android:emulator_11.0_v3.9.1-p3
+    ports: ['4711:4723', '6011:6080']
+  android-12:
+    <<: *emulator
+    profiles: [android, android-12]
+    image: budtmo/docker-android:emulator_12.0_v3.9.1-p3
+    ports: ['4712:4723', '6012:6080']
+  android-13:
+    <<: *emulator
+    profiles: [android, android-13]
+    image: budtmo/docker-android:emulator_13.0_v3.9.1-p3
+    ports: ['4713:4723', '6013:6080']
+  android-14:
+    <<: *emulator
+    profiles: [android, android-14]
+    image: budtmo/docker-android:emulator_14.0_v3.9.1-p3
+    ports: ['4714:4723', '6014:6080']
+  android-15:
+    <<: *emulator
+    profiles: [android, android-15]
+    # Not published upstream: built from docker-android's own emulator Dockerfile at the same release.
+    build:
+      context: https://github.com/budtmo/docker-android.git#v3.9.1-p3
+      dockerfile: docker/emulator/Dockerfile
+      args: { DOCKER_ANDROID_VERSION: v3.9.1-p3, EMULATOR_ANDROID_VERSION: '15.0', EMULATOR_API_LEVEL: '35' }
+    image: lab/docker-android:emulator_15.0
+    ports: ['4715:4723', '6015:6080']
+  android-11-tablet:
+    <<: *emulator
+    profiles: [android, tablets]
+    image: budtmo/docker-android:emulator_11.0_v3.9.1-p3
+    environment: { <<: *emu-env, EMULATOR_DEVICE: Pixel C }
+    ports: ['4721:4723', '6021:6080']
+  android-14-tablet:
+    <<: *emulator
+    profiles: [android, tablets]
+    image: budtmo/docker-android:emulator_14.0_v3.9.1-p3
+    environment: { <<: *emu-env, EMULATOR_DEVICE: Pixel C }
+    ports: ['4724:4723', '6024:6080']
+
+  # ---------- web: MediaWiki on Selenium Grid ----------
+  db:
+    profiles: [web]
+    image: mariadb:11.8
+    environment: { MARIADB_DATABASE: wiki, MARIADB_USER: wiki, MARIADB_PASSWORD: wiki-local-only, MARIADB_RANDOM_ROOT_PASSWORD: '1' }
+    networks: [lab]
+    healthcheck: { test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized'], interval: 3s, retries: 40 }
+  mediawiki-setup:
+    profiles: [web]
+    image: mediawiki:1.47.0
+    entrypoint: ['/bin/sh', '/seed/install.sh']
+    environment: { DB_PASS: wiki-local-only, ADMIN_PASS: admin-local-only-pass, EDITOR_PASS: editor-local-only-pass }
+    volumes: ['./web/mediawiki:/seed:ro', 'mw-config:/config']
+    depends_on: { db: { condition: service_healthy } }
+    networks: [lab]
+  mediawiki:
+    profiles: [web]
+    image: mediawiki:1.47.0
+    volumes: ['mw-config:/config:ro']
+    command: ['sh', '-c', 'cp /config/LocalSettings.php /var/www/html/LocalSettings.php && exec apache2-foreground']
+    depends_on: { mediawiki-setup: { condition: service_completed_successfully } }
+    ports: ['8080:80']
+    networks: [lab]
+    healthcheck: { test: ['CMD', 'php', '-r', 'exit(@file_get_contents("http://localhost/index.php?title=Main_Page") ? 0 : 1);'], interval: 3s, retries: 40 }
+
+  selenium-hub:
+    profiles: [web]
+    image: selenium/hub:4.55.0-20261212
+    ports: ['4444:4444']
+    networks: [lab]
+  chrome:
+    profiles: [web]
+    image: selenium/node-chrome:4.55.0-20261212
+    shm_size: 2g
+    environment: &node { SE_EVENT_BUS_HOST: selenium-hub, SE_EVENT_BUS_PUBLISH_PORT: '4442', SE_EVENT_BUS_SUBSCRIBE_PORT: '4443', SE_NODE_MAX_SESSIONS: '2', SE_NODE_OVERRIDE_MAX_SESSIONS: 'true', SE_SCREEN_WIDTH: '1440', SE_SCREEN_HEIGHT: '900' }
+    depends_on: [selenium-hub]
+    networks: [lab]
+  firefox:
+    profiles: [web]
+    image: selenium/node-firefox:4.55.0-20261212
+    shm_size: 2g
+    environment: *node
+    depends_on: [selenium-hub]
+    networks: [lab]
+  edge:
+    profiles: [web]
+    image: selenium/node-edge:4.55.0-20261212
+    shm_size: 2g
+    environment: *node
+    depends_on: [selenium-hub]
+    networks: [lab]
+  chrome-video: &video
+    profiles: [web]
+    image: selenium/video:ffmpeg-9.0.3-20261212
+    environment: { DISPLAY_CONTAINER_NAME: chrome, SE_NODE_GRID_URL: 'http://selenium-hub:4444', SE_VIDEO_FILE_NAME: auto }
+    volumes: ['./artifacts/web-videos:/videos']
+    depends_on: [chrome]
+    networks: [lab]
+  firefox-video:
+    <<: *video
+    environment: { DISPLAY_CONTAINER_NAME: firefox, SE_NODE_GRID_URL: 'http://selenium-hub:4444', SE_VIDEO_FILE_NAME: auto }
+    depends_on: [firefox]
+  edge-video:
+    <<: *video
+    environment: { DISPLAY_CONTAINER_NAME: edge, SE_NODE_GRID_URL: 'http://selenium-hub:4444', SE_VIDEO_FILE_NAME: auto }
+    depends_on: [edge]
+
+volumes:
+  mw-config:
+
+networks:
+  lab:
+    ipam: { config: [{ subnet: 172.30.0.0/24 }] }
