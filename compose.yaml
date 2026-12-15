@@ -11,7 +11,8 @@ x-emulator: &emulator
   shm_size: 1g
   networks: [lab]
   healthcheck:
-    test: ['CMD-SHELL', 'adb shell getprop sys.boot_completed | grep -q 1 && curl -sf http://127.0.0.1:4723/status']
+    # booted, and Appium listening (the image has no curl: a bash TCP check)
+    test: ['CMD-SHELL', 'adb shell getprop sys.boot_completed | grep -q 1 && bash -c "exec 3<>/dev/tcp/127.0.0.1/4723"']
     interval: 10s
     timeout: 5s
     retries: 60
@@ -20,8 +21,8 @@ x-emulator: &emulator
 services:
   feed:
     image: nginx:1.29-alpine
-    volumes: ['./feed/public:/usr/share/nginx/html:ro', './apk:/usr/share/nginx/html/apk:ro', './feed/nginx.conf:/etc/nginx/conf.d/default.conf:ro']
-    networks: { lab: { ipv4_address: 172.30.0.10 } }   # emulators reach it by IP: they cannot use Docker's DNS
+    volumes: ['./feed/public:/usr/share/nginx/html:ro', './apk:/srv/apk:ro', './feed/nginx.conf:/etc/nginx/conf.d/default.conf:ro']
+    networks: { lab: { ipv4_address: 10.77.0.10 } }   # emulators reach it by IP: they cannot use Docker's DNS
     ports: ['8090:80']
 
   android-10:
@@ -106,7 +107,7 @@ services:
     profiles: [web]
     image: selenium/node-chrome:4.55.0-20261212
     shm_size: 2g
-    environment: &node { SE_EVENT_BUS_HOST: selenium-hub, SE_EVENT_BUS_PUBLISH_PORT: '4442', SE_EVENT_BUS_SUBSCRIBE_PORT: '4443', SE_NODE_MAX_SESSIONS: '2', SE_NODE_OVERRIDE_MAX_SESSIONS: 'true', SE_SCREEN_WIDTH: '1440', SE_SCREEN_HEIGHT: '900' }
+    environment: &node { SE_EVENT_BUS_HOST: selenium-hub, SE_EVENT_BUS_PUBLISH_PORT: '4442', SE_EVENT_BUS_SUBSCRIBE_PORT: '4443', SE_SCREEN_WIDTH: '1440', SE_SCREEN_HEIGHT: '900' }
     depends_on: [selenium-hub]
     networks: [lab]
   firefox:
@@ -126,6 +127,7 @@ services:
   chrome-video: &video
     profiles: [web]
     image: selenium/video:ffmpeg-9.0.3-20261212
+    restart: unless-stopped   # the recorder exits when its node restarts; come back with it
     environment: { DISPLAY_CONTAINER_NAME: chrome, SE_NODE_GRID_URL: 'http://selenium-hub:4444', SE_VIDEO_FILE_NAME: auto }
     volumes: ['./artifacts/web-videos:/videos']
     depends_on: [chrome]
@@ -144,4 +146,4 @@ volumes:
 
 networks:
   lab:
-    ipam: { config: [{ subnet: 172.30.0.0/24 }] }
+    ipam: { config: [{ subnet: 10.77.0.0/24 }] }

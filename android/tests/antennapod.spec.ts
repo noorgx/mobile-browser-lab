@@ -1,0 +1,66 @@
+import { $, browser, expect } from '@wdio/globals';
+
+// AntennaPod built from source, tested against the podcast feed the lab serves itself (no public network).
+// One ordered journey per device: each test starts where the previous one ended, like a person using the app.
+const FEED = process.env.FEED_URL ?? 'http://10.77.0.10/feed.xml';
+const id = (name: string) => $(`android=new UiSelector().resourceId("de.danoeh.antennapod.debug:id/${name}")`);
+const text = (t: string) => $(`android=new UiSelector().text("${t}")`);
+const scrollTo = (t: string) => $(`android=new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().text("${t}"))`);
+
+describe('AntennaPod', () => {
+  it('starts with no subscriptions', async () => {
+    await expect(text('Welcome to AntennaPod!')).toBeDisplayed({ wait: 60_000 });
+    await (await id('bottom_navigation_subscriptions')).click();
+    await expect(text('No subscriptions')).toBeDisplayed();
+  });
+
+  it('subscribes to a podcast by its RSS address', async () => {
+    await (await id('subscriptions_add')).click();
+    await (await scrollTo('Add podcast by RSS address')).click();
+    await (await id('textInput')).setValue(FEED);
+    await (await text('Confirm')).click();
+    await expect(id('txtvTitle')).toHaveText('Lab Signals', { wait: 30_000 });   // feed preview, fetched from the lab
+    await (await id('butSubscribe')).click();
+    await expect(text('Episode 3: 660 Hz')).toBeDisplayed({ wait: 30_000 });
+    await expect(text('Episode 1: 220 Hz')).toBeDisplayed();
+  });
+
+  it('downloads an episode, which joins the queue', async () => {
+    await (await text('Episode 1: 220 Hz')).click();
+    await expect(id('butAction2Text')).toHaveText('Download');
+    await (await id('butAction2')).click();
+    await expect(id('butAction1Text')).toHaveText('Play', { wait: 60_000 });   // downloaded: Stream becomes Play
+    await expect(id('butAction2Text')).toHaveText('Delete');
+    await (await id('bottom_navigation_queue')).click();
+    await expect(text('Episode 1: 220 Hz')).toBeDisplayed();
+    await expect(id('info_bar')).toHaveText(expect.stringContaining('1 episode'));
+  });
+
+  it('plays the downloaded episode', async () => {
+    await (await text('Episode 1: 220 Hz')).click();
+    await (await id('butAction1')).click();
+    await expect(id('butAction1Text')).toHaveText('Pause', { wait: 20_000 });
+    await expect(id('playerFragment')).toBeDisplayed();
+    const progress = await id('episodeProgress');
+    const before = Number(await progress.getAttribute('text'));
+    await browser.pause(3000);
+    expect(Number(await progress.getAttribute('text'))).toBeGreaterThan(before);   // position moves while playing
+    await (await id('butAction1')).click();
+    await expect(id('butAction1Text')).toHaveText('Play', { wait: 10_000 });
+  });
+
+  it('keeps the episode screen usable in landscape', async () => {
+    await browser.setOrientation('LANDSCAPE');
+    await expect(id('txtvTitle')).toHaveText('Episode 1: 220 Hz', { wait: 10_000 });
+    await expect(id('butAction1')).toBeDisplayed();
+    await browser.setOrientation('PORTRAIT');
+  });
+
+  it('deletes the download and the episode can be streamed again', async () => {
+    await (await id('butAction2')).click();
+    const confirm = await text('Confirm');
+    if (await confirm.isExisting()) await confirm.click();
+    await expect(id('butAction2Text')).toHaveText('Download', { wait: 15_000 });
+    await expect(id('butAction1Text')).toHaveText('Stream');
+  });
+});

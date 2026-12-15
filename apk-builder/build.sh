@@ -6,4 +6,5 @@ TAG="${ANTENNAPOD_TAG:-3.13.0}"
 cd AntennaPod
 ./gradlew --no-daemon -q :app:assembleFreeDebug
 cp app/build/outputs/apk/free/debug/*.apk /out/antennapod-${TAG}-free-debug.apk
+cp /out/antennapod-${TAG}-free-debug.apk /out/antennapod.apk   # the name the tests fetch
 ls -l /out

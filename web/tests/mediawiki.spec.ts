@@ -11,7 +11,7 @@ describe('MediaWiki', () => {
     await browser.url('/index.php?title=Main_Page');
     await expect($('#firstHeading')).toHaveText('Main Page');
     await expect($('#mw-content-text a[title="Podcast feeds"]')).toBeDisplayed();
-    await expect($$('#mw-content-text .mw-parser-output > ul > li')).toBeElementsArrayOfSize(3);
+    await expect($$('#mw-content-text li')).toBeElementsArrayOfSize(3);
   });
 
   it('finds a page through search', async () => {
@@ -32,14 +32,16 @@ describe('MediaWiki', () => {
   });
 
   it('a signed-in editor changes a page and the history shows it', async () => {
-    const stamp = `Checked in ${(browser.capabilities as WebdriverIO.Capabilities).browserName} at ${Date.now()}`;
+    const name = String((browser.capabilities as WebdriverIO.Capabilities).browserName);
+    const page = `Sandbox_${name}`;   // one page per browser: three browsers saving one page at once is a real edit conflict
+    const stamp = `Checked in ${name} at ${Date.now()}`;
     await browser.url('/index.php?title=Special:UserLogin');
     await $('#wpName1').setValue('Editor');
     await $('#wpPassword1').setValue(EDITOR_PASS);
     await $('#wpLoginAttempt').click();
     await expect($('#pt-logout, #pt-userpage-2, #pt-userpage')).toBeExisting();
 
-    await browser.url('/index.php?title=Test_lab&action=edit');
+    await browser.url(`/index.php?title=${page}&action=edit`);
     const box = await $('#wpTextbox1');
     await box.waitForDisplayed();
     await box.addValue(`\n\n${stamp}`);
@@ -47,7 +49,7 @@ describe('MediaWiki', () => {
     await $('#wpSave').click();
     await expect($('#mw-content-text')).toHaveText(expect.stringContaining(stamp));
 
-    await browser.url('/index.php?title=Test_lab&action=history');
+    await browser.url(`/index.php?title=${page}&action=history`);
     await expect($('#pagehistory')).toHaveText(expect.stringContaining('cross-browser check'));
   });
 

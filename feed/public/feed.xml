@@ -2,7 +2,7 @@
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
   <channel>
     <title>Lab Signals</title>
-    <link>http://172.30.0.10/</link>
+    <link>http://10.77.0.10/</link>
     <description>Test podcast served inside the lab: three short tone episodes.</description>
     <language>en</language>
     <itunes:author>Mobile Browser Lab</itunes:author>
@@ -10,7 +10,7 @@
       <title>Episode 3: 660 Hz</title>
       <guid isPermaLink="false">lab-signals-3</guid>
       <pubDate>Mon, 14 Dec 2026 09:00:00 GMT</pubDate>
-      <enclosure url="http://172.30.0.10/episode-3.mp3" length="300529" type="audio/mpeg"/>
+      <enclosure url="http://10.77.0.10/episode-3.mp3" length="300529" type="audio/mpeg"/>
       <itunes:duration>50</itunes:duration>
       <description>Fifty seconds at 660 Hz.</description>
     </item>
@@ -18,7 +18,7 @@
       <title>Episode 2: 440 Hz</title>
       <guid isPermaLink="false">lab-signals-2</guid>
       <pubDate>Sun, 13 Dec 2026 09:00:00 GMT</pubDate>
-      <enclosure url="http://172.30.0.10/episode-2.mp3" length="240500" type="audio/mpeg"/>
+      <enclosure url="http://10.77.0.10/episode-2.mp3" length="240500" type="audio/mpeg"/>
       <itunes:duration>40</itunes:duration>
       <description>Forty seconds at 440 Hz.</description>
     </item>
@@ -26,7 +26,7 @@
       <title>Episode 1: 220 Hz</title>
       <guid isPermaLink="false">lab-signals-1</guid>
       <pubDate>Sat, 12 Dec 2026 09:00:00 GMT</pubDate>
-      <enclosure url="http://172.30.0.10/episode-1.mp3" length="180471" type="audio/mpeg"/>
+      <enclosure url="http://10.77.0.10/episode-1.mp3" length="180471" type="audio/mpeg"/>
       <itunes:duration>30</itunes:duration>
       <description>Thirty seconds at 220 Hz.</description>
     </item>
