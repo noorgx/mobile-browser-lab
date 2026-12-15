@@ -1,0 +1,38 @@
+# iOS needs macOS: this runs on a GitHub macOS runner, which bills minutes on private repositories.
+# Manual dispatch only until the owner approves the cost.
+name: ios
+
+on:
+  workflow_dispatch:
+    inputs:
+      wikipedia_ref: { description: 'wikimedia/wikipedia-ios tag or branch', default: 'releases/2026.12.02' }
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: wikimedia/wikipedia-ios, ref: '${{ inputs.wikipedia_ref }}', path: wikipedia-ios }
+      - name: Build Wikipedia for the simulator (no signing)
+        working-directory: wikipedia-ios
+        run: |
+          xcodebuild -project Wikipedia.xcodeproj -scheme Wikipedia -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -20
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Appium with the XCUITest driver
+        run: |
+          npm i -g appium@3 && appium driver install xcuitest
+          (appium --log /tmp/appium.log &) && sleep 5
+      - run: npm ci
+        working-directory: ios
+      - name: Tests
+        working-directory: ios
+        run: APP=$(ls -d ../wikipedia-ios/build/Build/Products/Debug-iphonesimulator/Wikipedia.app) npx wdio run wdio.conf.ts
+      - if: always()
+        run: node report/build.mjs artifacts || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: ios-results, path: artifacts, retention-days: 14 }
