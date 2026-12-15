@@ -15,4 +15,6 @@ docker compose exec -T "$svc" bash -c '
   done
   adb shell ping -c1 -W2 10.77.0.10 >/dev/null 2>&1 || { echo "device cannot reach the feed"; exit 1; }
   for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
+  # Slow CI emulators raise "System UI isn'"'"'t responding" over the app: Android'"'"'s setting for automated runs hides them.
+  adb shell settings put global hide_error_dialogs 1
   adb shell input keyevent 82'

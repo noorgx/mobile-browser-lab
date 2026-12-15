@@ -7,7 +7,15 @@ const id = (name: string) => $(`android=new UiSelector().resourceId("de.danoeh.a
 const text = (t: string) => $(`android=new UiSelector().text("${t}")`);
 const scrollTo = (t: string) => $(`android=new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().text("${t}"))`);
 
+/** A slow emulator can still show "isn't responding" for a system process: wait it out instead of failing. */
+async function dismissSystemDialog() {
+  const wait = await text('Wait');
+  if (await wait.isExisting()) await wait.click();
+}
+
 describe('AntennaPod', () => {
+  beforeEach(dismissSystemDialog);
+
   it('starts with no subscriptions', async () => {
     await expect(text('Welcome to AntennaPod!')).toBeDisplayed({ wait: 60_000 });
     await (await id('bottom_navigation_subscriptions')).click();
