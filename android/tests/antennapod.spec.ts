@@ -41,10 +41,11 @@ describe('AntennaPod', () => {
     await (await id('butAction1')).click();
     await expect(id('butAction1Text')).toHaveText('Pause', { wait: 20_000 });
     await expect(id('playerFragment')).toBeDisplayed();
-    const progress = await id('episodeProgress');
-    const before = Number(await progress.getAttribute('text'));
+    // The player rebuilds the progress view while playing: look it up again for each read.
+    const position = async () => Number(await (await id('episodeProgress')).getAttribute('text'));
+    const before = await position();
     await browser.pause(3000);
-    expect(Number(await progress.getAttribute('text'))).toBeGreaterThan(before);   // position moves while playing
+    expect(await position()).toBeGreaterThan(before);   // position moves while playing
     await (await id('butAction1')).click();
     await expect(id('butAction1Text')).toHaveText('Play', { wait: 10_000 });
   });

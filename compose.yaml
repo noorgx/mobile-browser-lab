@@ -11,7 +11,8 @@ x-emulator: &emulator
   shm_size: 1g
   networks: [lab]
   healthcheck:
-    # booted, and Appium listening (the image has no curl: a bash TCP check)
+    # Booted and Appium listening (no curl in the image: a bash TCP check). The device's own network is settled
+    # afterwards by scripts/settle-emulator.sh, run from WebdriverIO's onPrepare.
     test: ['CMD-SHELL', 'adb shell getprop sys.boot_completed | grep -q 1 && bash -c "exec 3<>/dev/tcp/127.0.0.1/4723"']
     interval: 10s
     timeout: 5s

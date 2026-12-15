@@ -3,6 +3,7 @@
  * e.g. "android-14:34:phone:localhost:4714,android-14-tablet:34:tablet:localhost:4724" (default: every lab device).
  * Each test is screen-recorded (Appium startRecordingScreen) and written to artifacts/ with a per-device result file.
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -26,6 +27,7 @@ export const config: WebdriverIO.Config = {
   runner: 'local',
   specs: ['./tests/**/*.spec.ts'],
   maxInstances: devices.length,
+  specFileRetries: process.env.CI ? 1 : 0,   // a retry reruns the whole journey; the report keeps the latest result
   capabilities: devices.map((d) => ({
     hostname: d.hostname,
     port: d.port,
@@ -37,6 +39,10 @@ export const config: WebdriverIO.Config = {
     'appium:autoGrantPermissions': true,
     'appium:newCommandTimeout': 240,
     'appium:uiautomator2ServerInstallTimeout': 120_000,
+    'appium:uiautomator2ServerLaunchTimeout': 180_000,   // CI emulators render in software and are slow right after boot
+    'appium:androidInstallTimeout': 180_000,
+    'appium:appWaitDuration': 120_000,
+    'appium:disableWindowAnimation': true,
     'appium:adbExecTimeout': 120_000,
     'lab:device': d,
   })) as WebdriverIO.Capabilities[],
@@ -47,6 +53,15 @@ export const config: WebdriverIO.Config = {
   connectionRetryCount: 2,
   connectionRetryTimeout: 240_000,
   logLevel: 'warn',
+
+  // Every device: package manager up, on Wi-Fi with the feed reachable, animations off (scripts/settle-emulator.sh).
+  onPrepare: () => {
+    if (process.env.SKIP_SETTLE) return;
+    for (const d of devices) {
+      const out = execFileSync('bash', [path.resolve('../scripts/settle-emulator.sh'), d.name], { cwd: path.resolve('..'), encoding: 'utf8' });
+      console.log(`[settle] ${d.name}: ${out.trim().split('\n').pop()}`);
+    }
+  },
 
   beforeTest: async () => {
     await browser.startRecordingScreen({ timeLimit: '180', bitRate: '2000000' })   // device's own size: tablets record in landscape.catch(() => undefined);
