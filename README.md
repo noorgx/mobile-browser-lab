@@ -1,11 +1,11 @@
 # Mobile and Cross-Browser Test Lab in Docker
 
-Showcase project (not client work). One `docker compose` file starts Android emulators (one container per version,
-Appium inside), a podcast feed for the app to use, a self-hosted MediaWiki and a Selenium Grid with video. The same
-file runs every device as its own GitHub Actions job, and a report turns all results into one pass/fail grid with a
-video per test. No cloud device farm.
+Showcase project (not client work). One `docker compose` file starts the whole lab; no cloud device farm.
 
-AntennaPod (built from source) · docker-android · Appium 3 · WebdriverIO · Selenium Grid 4.55 · MediaWiki 1.47 · Docker Compose · GitHub Actions · XCUITest (iOS)
+- **Android:** one emulator container per version, Appium inside.
+- **Targets:** a podcast feed for the app to use, a self-hosted MediaWiki, a Selenium Grid with video.
+- **CI:** the same file runs every device as its own GitHub Actions job.
+- **Report:** one pass/fail grid with a video per test.
 
 ![Pass/fail grid](docs/screenshots/01-report-grid.png)
 
@@ -20,24 +20,22 @@ AntennaPod (built from source) · docker-android · Appium 3 · WebdriverIO · S
 | CI matrix (run 49628921314) | one job per device: **Android 10, 12, 13, 14 phones and the 14 tablet pass 6/6; Android 11 phone and tablet pass with one known issue** (playback position, below); **Android 15 fails** (the app leaves the foreground at launch on the layered API 35 image; logcat capture added, not yet run) |
 | CI web job | MediaWiki suite green on Chrome, Firefox and Edge |
 
-Problems the runs found and fixed: three browsers editing one wiki page at once is a real MediaWiki edit conflict
-(each browser now edits its own page); Selenium's recorder misses sessions when a node takes two at once (one
-session per node); recorders stop for good when their node restarts (restart policy); a fixed portrait video size
-letterboxed tablets (native size now); the lab subnet collided with existing Docker networks; the emulator image has
-no `curl` for its health check. CI found two more: a freshly booted emulator sometimes never joins its virtual
-Wi-Fi (`wlan0 NO-CARRIER`, the app reports "Failed to connect to /10.77.0.10:80"), so
-`scripts/settle-emulator.sh` joins "AndroidWifi" as root until the feed answers, before every run; and software-
-rendered CI emulators need longer Appium start-up timeouts than a laptop.
+## What testing found
 
-## Screenshots
+Problems the runs found and fixed:
 
-| | |
-|---|---|
-| ![Feed](docs/screenshots/03-app-feed-preview.png) **AntennaPod:** the lab's own feed, fetched by the emulator over the compose network | ![Playing](docs/screenshots/04-app-playing.png) **Playback:** downloaded episode playing, player bar and progress |
-| ![Tablet](docs/screenshots/08-tablet-add-podcast.png) **Tablet (Pixel C, Android 14):** the wide layout the journey also runs on | ![noVNC](docs/screenshots/05-emulator-novnc.png) **Live device:** every emulator can be watched in a browser (noVNC, ports 6010-6024) |
-| ![Grid](docs/screenshots/06-selenium-grid.png) **Selenium Grid 4.55:** Chrome, Firefox, Edge nodes | ![MediaWiki](docs/screenshots/07-mediawiki.png) **MediaWiki 1.47:** installed and seeded headless by a one-shot job |
+1. **Three browsers editing one wiki page at once** is a real MediaWiki edit conflict. Each browser now edits its own page.
+2. **Selenium's recorder misses sessions** when a node takes two at once. One session per node.
+3. **Recorders stop for good** when their node restarts. Restart policy added.
+4. **A fixed portrait video size letterboxed tablets.** Native size now.
+5. **The lab subnet collided** with existing Docker networks.
+6. **The emulator image has no `curl`** for its health check.
+7. **CI: a freshly booted emulator sometimes never joins its virtual Wi-Fi** (`wlan0 NO-CARRIER`, the app reports "Failed to connect to /10.77.0.10:80"). `scripts/settle-emulator.sh` joins "AndroidWifi" as root until the feed answers, before every run.
+8. **CI: software-rendered emulators** need longer Appium start-up timeouts than a laptop.
 
 ## How it works
+
+Stack: AntennaPod (built from source) · docker-android · Appium 3 · WebdriverIO · Selenium Grid 4.55 · MediaWiki 1.47 · Docker Compose · GitHub Actions · XCUITest (iOS)
 
 ```
 apk-builder:  git clone AntennaPod@3.13.0 -> ./gradlew :app:assembleFreeDebug -> apk/antennapod.apk
@@ -60,6 +58,44 @@ why, and the grid shows the cell as **known** (amber) with a Known issues sectio
 (Android 11) emulator image in CI the playback position stays at 0-2 s on phone and tablet, while it moves on
 API 29 and 32-34.
 
+CI:
+
+`lab.yml`: build the APK once; one job per Android device on `ubuntu-24.04` with KVM enabled, each starting only the
+feed and its emulator; the web job on the grid; a report job merges everything into the grid and the job summary.
+`ios.yml`: Wikipedia for iOS built from source on `macos-15`, XCUITest through Appium; manual dispatch only.
+
+## Screenshots
+
+<!-- gallery:screenshots:start -->
+7 screenshots from local runs (showcase, not client data).
+
+<table>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/01-report-grid.png"><img src="docs/screenshots/01-report-grid.png" alt="Pass/fail grid: all tests by device, with a video per test"></a><br><sub>Pass/fail grid: all tests by device, with a video per test</sub></td><td width="50%" valign="top"><a href="docs/screenshots/03-app-feed-preview.png"><img src="docs/screenshots/03-app-feed-preview.png" alt="AntennaPod: the lab's own feed, fetched by the emulator over the compose network"></a><br><sub>AntennaPod: the lab's own feed, fetched by the emulator over the compose network</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/04-app-playing.png"><img src="docs/screenshots/04-app-playing.png" alt="Playback: downloaded episode playing, player bar and progress"></a><br><sub>Playback: downloaded episode playing, player bar and progress</sub></td><td width="50%" valign="top"><a href="docs/screenshots/05-emulator-novnc.png"><img src="docs/screenshots/05-emulator-novnc.png" alt="Live device: every emulator can be watched in a browser (noVNC, ports 6010-6024)"></a><br><sub>Live device: every emulator can be watched in a browser (noVNC, ports 6010-6024)</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/06-selenium-grid.png"><img src="docs/screenshots/06-selenium-grid.png" alt="Selenium Grid 4.55: Chrome, Firefox, Edge nodes"></a><br><sub>Selenium Grid 4.55: Chrome, Firefox, Edge nodes</sub></td><td width="50%" valign="top"><a href="docs/screenshots/07-mediawiki.png"><img src="docs/screenshots/07-mediawiki.png" alt="MediaWiki 1.47: installed and seeded headless by a one-shot job"></a><br><sub>MediaWiki 1.47: installed and seeded headless by a one-shot job</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/08-tablet-add-podcast.png"><img src="docs/screenshots/08-tablet-add-podcast.png" alt="Tablet (Pixel C, Android 14): the wide layout the journey also runs on"></a><br><sub>Tablet (Pixel C, Android 14): the wide layout the journey also runs on</sub></td></tr>
+</table>
+<!-- gallery:screenshots:end -->
+
+## Architecture
+
+<!-- gallery:architecture:start -->
+Nine draw.io diagrams; source in `docs/diagrams/architecture.drawio`. Click for full size.
+
+<table>
+<tr><td width="33%" valign="top"><a href="docs/diagrams/1-context.png"><img src="docs/diagrams/1-context.png" alt="1. System context"></a><br><sub>1. System context</sub></td><td width="33%" valign="top"><a href="docs/diagrams/2-containers.png"><img src="docs/diagrams/2-containers.png" alt="2. Containers"></a><br><sub>2. Containers</sub></td><td width="33%" valign="top"><a href="docs/diagrams/3-deployment.png"><img src="docs/diagrams/3-deployment.png" alt="3. Deployment (CI)"></a><br><sub>3. Deployment (CI)</sub></td></tr>
+<tr><td width="33%" valign="top"><a href="docs/diagrams/4-data-flow.png"><img src="docs/diagrams/4-data-flow.png" alt="4. Data flow"></a><br><sub>4. Data flow</sub></td><td width="33%" valign="top"><a href="docs/diagrams/5-sequence.png"><img src="docs/diagrams/5-sequence.png" alt="5. Sequence"></a><br><sub>5. Sequence</sub></td><td width="33%" valign="top"><a href="docs/diagrams/6-use-cases.png"><img src="docs/diagrams/6-use-cases.png" alt="6. Use cases"></a><br><sub>6. Use cases</sub></td></tr>
+<tr><td width="33%" valign="top"><a href="docs/diagrams/7-modules.png"><img src="docs/diagrams/7-modules.png" alt="7. Modules"></a><br><sub>7. Modules</sub></td><td width="33%" valign="top"><a href="docs/diagrams/8-data-model.png"><img src="docs/diagrams/8-data-model.png" alt="8. Results model"></a><br><sub>8. Results model</sub></td><td width="33%" valign="top"><a href="docs/diagrams/9-state-machines.png"><img src="docs/diagrams/9-state-machines.png" alt="9. State machines"></a><br><sub>9. State machines</sub></td></tr>
+</table>
+<!-- gallery:architecture:end -->
+
+
+| | |
+|---|---|
+| ![Feed](docs/screenshots/03-app-feed-preview.png) **AntennaPod:** the lab's own feed, fetched by the emulator over the compose network | ![Playing](docs/screenshots/04-app-playing.png) **Playback:** downloaded episode playing, player bar and progress |
+| ![Tablet](docs/screenshots/08-tablet-add-podcast.png) **Tablet (Pixel C, Android 14):** the wide layout the journey also runs on | ![noVNC](docs/screenshots/05-emulator-novnc.png) **Live device:** every emulator can be watched in a browser (noVNC, ports 6010-6024) |
+| ![Grid](docs/screenshots/06-selenium-grid.png) **Selenium Grid 4.55:** Chrome, Firefox, Edge nodes | ![MediaWiki](docs/screenshots/07-mediawiki.png) **MediaWiki 1.47:** installed and seeded headless by a one-shot job |
+
 ## Run it
 
 ```bash
@@ -75,11 +111,24 @@ cd .. && node report/build.mjs artifacts                             # artifacts
 Needs KVM: Linux, or Windows 11 with WSL2 (Docker Desktop exposes `/dev/kvm`). `android/scripts/inspect.mjs`
 prints the element tree of each screen for writing new tests.
 
-## CI
+## Cloud version
 
-`lab.yml`: build the APK once; one job per Android device on `ubuntu-24.04` with KVM enabled, each starting only the
-feed and its emulator; the web job on the grid; a report job merges everything into the grid and the job summary.
-`ios.yml`: Wikipedia for iOS built from source on `macos-15`, XCUITest through Appium; manual dispatch only.
+No cloud deployment: the lab runs locally and in GitHub Actions. Cost:
+
+| Item | Cost |
+|---|---|
+| Local lab | free (Docker Desktop, open-source images) |
+| CI per run | about 10 Linux runner jobs x 10 minutes; macOS iOS run about 30 minutes at the macOS rate |
+
+## Decisions
+
+<!-- gallery:decisions:start -->
+- [1. Android emulators in Docker, one container per version](docs/adr/0001-emulators-in-docker.md)
+- [2. Targets built from source and served inside the lab, no public services](docs/adr/0002-offline-self-hosted-targets.md)
+- [3. CI: one job per device, results merged into one grid](docs/adr/0003-one-job-per-device-in-ci.md)
+- [4. WebdriverIO for Android, iOS and web](docs/adr/0004-webdriverio-everywhere.md)
+- [5. iOS on a macOS runner, started by hand](docs/adr/0005-ios-on-macos-manual.md)
+<!-- gallery:decisions:end -->
 
 ## Limits
 
@@ -91,22 +140,9 @@ feed and its emulator; the web job on the grid; a report job merges everything i
   spending limit was reached.
 - Emulators, not real devices: OEM skins, sensors and real networks are out of scope.
 
-## Todo (needs the owner)
+### Todo (needs the owner)
 
 | Needs | For |
 |---|---|
 | A yes for macOS runner minutes (or a self-hosted Mac) | `ios.yml` |
 | Space for the emulator images (about 50 GB), or Docker's disk moved off C: | the full local matrix |
-
-## Cost
-
-| Item | Cost |
-|---|---|
-| Local lab | free (Docker Desktop, open-source images) |
-| CI per run | about 10 Linux runner jobs x 10 minutes; macOS iOS run about 30 minutes at the macOS rate |
-
-## Docs
-
-- Diagrams: [docs/diagrams/architecture.drawio](docs/diagrams/architecture.drawio), 9 pages, PNGs beside it.
-- ADRs: [docs/adr](docs/adr) (emulators in Docker, offline targets, one CI job per device, WebdriverIO everywhere,
-  iOS on macOS by hand).

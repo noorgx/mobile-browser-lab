@@ -1,0 +1,7 @@
+01-report-grid.png: "Pass/fail grid: all tests by device, with a video per test"
+03-app-feed-preview.png: "AntennaPod: the lab's own feed, fetched by the emulator over the compose network"
+04-app-playing.png: "Playback: downloaded episode playing, player bar and progress"
+05-emulator-novnc.png: "Live device: every emulator can be watched in a browser (noVNC, ports 6010-6024)"
+06-selenium-grid.png: "Selenium Grid 4.55: Chrome, Firefox, Edge nodes"
+07-mediawiki.png: "MediaWiki 1.47: installed and seeded headless by a one-shot job"
+08-tablet-add-podcast.png: "Tablet (Pixel C, Android 14): the wide layout the journey also runs on"
